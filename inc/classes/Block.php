@@ -191,8 +191,16 @@ class Block{
 			foreach($atts as $key=>$val){
 				if(empty($schema['properties'][$key])){continue;}
 				$sub_schema=$schema['properties'][$key];
-				if(!empty($sub_schema['items']) && is_string($val)){
-					$atts[$key]=csv($val)->items;
+				if(isset($sub_schema['items']) && is_string($val)){
+					$item_schema=$sub_schema['items'];
+					$item_type=$item_schema['type']??null;
+					if(isset($item_schema['properties']) || $item_type==='object'){
+						$atts[$key]=csv($val)->items;
+					}
+					else{
+						$items=array_filter(array_map('trim',explode(',',$val)),'strlen');
+						$atts[$key]=array_map(static fn($item)=>self::translate_value($item,$item_type),array_values($items));
+					}
 				}
 				else{
 					$atts[$key]=self::translate_value($val,$sub_schema['type']??null);
